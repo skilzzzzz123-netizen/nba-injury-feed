@@ -4,8 +4,8 @@ name: archive (past injury reports and prices)
 # seasons and ESPN's public opening and closing prices for past games. Separate from "fetch" so it never delays the
 # live injury feed. Each run does a batch; when everything is done the scripts do nothing.
 on:
-  schedule:
-    - cron: "3,13,23,33,43,53 * * * *"
+  # Nov 30 2026: the schedule was removed. The pull is complete, so the job only woke to do nothing.
+  # Run it by hand (workflow_dispatch) if a new batch is ever needed.
   workflow_dispatch:
   push:
     paths: ["archive_reports.py", "espn_backfill.py", "archive/games.csv", ".github/workflows/archive.yml"]

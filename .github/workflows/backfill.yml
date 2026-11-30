@@ -3,8 +3,8 @@ name: backfill SBR history (2023-26 openers and closes)
 # Grading/development data for NBA Edge v2 (Nov 24 2026). Separate from "fetch" so it never delays the injury feed.
 # Each run reads up to 160 past dates; when every date is done, sbr_backfill.py does nothing.
 on:
-  schedule:
-    - cron: "7,37 * * * *"
+  # Nov 30 2026: the schedule was removed. The pull is complete, so the job only woke to do nothing.
+  # Run it by hand (workflow_dispatch) if a new batch is ever needed.
   workflow_dispatch:
   push:
     paths: ["sbr_backfill.py"]
