@@ -3,6 +3,10 @@ name: fetch injury reports
 on:
   schedule:
     - cron: "*/15 16-23,0-5 * * *"   # UTC: about 11 AM to 1 AM ET
+    # Nov 30 2026 (the user's decision): every 5 minutes in the hours when the evening run (6:08 PM ET) and the
+    # night run read the report, so the newest report in the feed is fresher. UTC hours 21-23 and 0-2 cover
+    # 4-7 PM and 7-10 PM ET in winter and 5-8 PM and 8-11 PM ET in summer. The quarter-hours are the line above.
+    - cron: "5,10,20,25,35,40,50,55 21-23,0-2 * * *"
   workflow_dispatch:
   push:
     paths: ["sbr_snap.py", "props_snap.py", "sbr_probe.py"]   # run once when the snapshot script changes
