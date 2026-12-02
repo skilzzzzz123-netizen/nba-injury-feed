@@ -1,13 +1,19 @@
 """Fetch the NBA's official injury report PDFs and keep a text version of each.
 
-Run by .github/workflows/fetch.yml every 15 minutes (about 11 AM to 1 AM ET); also runs by hand:
+Run by .github/workflows/fetch.yml every 15 minutes (about 11 AM to 1 AM ET) and by window.yml every few minutes
+before the pricing runs; also runs by hand:
     python3 fetch.py
 
 Candidates each run:
-  (a) the latest quarter-hour that is at least 10 minutes old on the America/New_York clock, and the 3 before it,
-      as https://ak-static.cms.nba.com/referee/injury/Injury-Report_YYYY-MM-DD_HH_MMAM.pdf (12-hour clock,
-      two-digit hour, AM or PM);
+  (a) the latest quarter-hour that is at least MIN_AGE minutes old on the America/New_York clock, and the
+      LOOKBACK - 1 before it, as https://ak-static.cms.nba.com/referee/injury/Injury-Report_YYYY-MM-DD_HH_MMAM.pdf
+      (12-hour clock, two-digit hour, AM or PM);
   (b) every link in backfill.txt not yet saved.
+MIN_AGE is 10 minutes unless the environment sets FETCH_MIN_AGE_MIN (window.yml sets 3 in the hour before the pricing
+runs: a report that is not on the server yet is logged as not saved and asked for again on the next pass).
+LOOKBACK is 12 quarter-hours (3 hours) unless the environment sets FETCH_LOOKBACK. It was 4 until Dec 2026: GitHub
+starts the schedule late, and on Dec 1 2026 gaps of 111-125 minutes between runs lost 14 reports, among them all but
+one of the 12:30-1:30 PM reports the 6 PM run's late-addition marks need.
 A candidate already saved (its text file exists) is skipped. Each other one is requested once, with a browser-like
 User-Agent and a 30 s timeout; it is kept only when the status is 200 and the body starts with %PDF:
     reports/YYYY-MM-DD/<name>.pdf     the PDF (deleted after 3 days)
@@ -31,6 +37,8 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like
 NAME = re.compile(r"(Injury-Report_(\d{4}-\d{2}-\d{2})_(\d{2})_(\d{2})(AM|PM)\.pdf)$")
 KEEP_PDF_DAYS = 3
 TIMEOUT = 30
+MIN_AGE = int(os.environ.get("FETCH_MIN_AGE_MIN", "10"))     # minutes a report must be old before it is asked for
+LOOKBACK = int(os.environ.get("FETCH_LOOKBACK", "12"))       # quarter-hours tried each run; saved ones are skipped
 
 
 def pdf_rows(data, url):
@@ -56,9 +64,9 @@ def url_for(t):
 
 
 def generated(now_et):
-    t = now_et - timedelta(minutes=10)
+    t = now_et - timedelta(minutes=MIN_AGE)
     t = t.replace(minute=t.minute - t.minute % 15, second=0, microsecond=0)
-    return [url_for(t - timedelta(minutes=15 * k)) for k in range(4)]
+    return [url_for(t - timedelta(minutes=15 * k)) for k in range(LOOKBACK)]
 
 
 def paths(url):

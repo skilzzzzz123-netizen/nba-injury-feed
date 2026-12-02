@@ -1,0 +1,123 @@
+name: fetch through the report windows
+
+# Work order 3b (specified Nov 30 2026, built Dec 1 2026). GitHub starts this repo's scheduled runs late and unevenly
+# (23-125 minutes apart on Nov 30 and Dec 1 2026), so the report the 6:08 PM ET pricing run reads was 26-40 minutes
+# old. This workflow needs the scheduler only to START it: one run then stays alive through the window and does what
+# fetch.yml does, every few minutes. It is in fetch.yml's concurrency group, so the ordinary fetch runs wait while it
+# is alive (which is why the loop takes the props and SBR snapshots too) and the two never push at the same time.
+# A start outside both windows does nothing and ends in a few seconds.
+#   Evening window, for the 6:08 PM ET run:   a start between 4:00 and 7:00 PM ET loops until 7:00 PM ET.
+#   Night window, for the 10:33 PM ET run:    a start between 8:15 and 10:50 PM ET loops until 10:50 PM ET.
+#     (The work order wrote 9:30 PM for a night run moved to about 9:15 PM; the run is still at 10:33 PM. If it
+#      moves, change NIGHT_END.)
+# Test by hand from the Actions tab ("Run workflow"): it loops for the minutes typed in, whatever the clock says.
+# Undo: delete this file.
+
+on:
+  schedule:
+    # Asked-for starts 4:20 and 4:50 PM ET (two, in case one is dropped): UTC 21:20 / 21:50 on winter time,
+    # 20:20 / 20:50 on summer time. The pair that falls before 4:00 PM ET ends at once.
+    - cron: "20,50 20,21 * * *"
+    # Asked-for starts 8:20 and 8:50 PM ET: UTC 01:20 / 01:50 on winter time, 00:20 / 00:50 on summer time.
+    - cron: "20,50 0,1 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Test run: loop for this many minutes, whatever the clock says"
+        required: true
+        default: "6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch
+  cancel-in-progress: false
+
+jobs:
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      EVENING_START: "1600"   # ET, HHMM
+      EVENING_END: "1900"
+      NIGHT_START: "2015"
+      NIGHT_END: "2250"
+      PAUSE: "180"            # seconds between passes
+      FETCH_MIN_AGE_MIN: "3"  # fetch.py: ask for a report from 3 minutes after its quarter-hour (10 in fetch.yml)
+      TEST_MINUTES: ${{ github.event.inputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the PDF reader (pypdf, as fetch.yml)
+        run: python -m pip install --disable-pip-version-check "pypdf==6.17.0"
+
+      - name: Fetch, snapshot and push every few minutes until the window ends
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="${GITHUB_REF_NAME}"
+          hm=$(TZ=America/New_York date +%H%M)
+          at() { TZ=America/New_York date -d "today ${1:0:2}:${1:2:2}" +%s; }
+          if [ -n "${TEST_MINUTES:-}" ]; then
+            stop=$(( $(date +%s) + 10#${TEST_MINUTES} * 60 )); label="test run, ${TEST_MINUTES} minutes"
+          elif [ "$((10#$hm))" -ge "$((10#$EVENING_START))" ] && [ "$((10#$hm))" -lt "$((10#$EVENING_END))" ]; then
+            stop=$(at "$EVENING_END"); label="evening window, until ${EVENING_END} ET"
+          elif [ "$((10#$hm))" -ge "$((10#$NIGHT_START))" ] && [ "$((10#$hm))" -lt "$((10#$NIGHT_END))" ]; then
+            stop=$(at "$NIGHT_END"); label="night window, until ${NIGHT_END} ET"
+          else
+            echo "started at ${hm} ET, outside both windows: nothing to do"
+            exit 0
+          fi
+          echo "started at ${hm} ET: ${label}"
+
+          push_commit() {   # push what is committed; 0 when the remote has it
+            for i in 1 2 3; do
+              if git pull --quiet --rebase origin "$BRANCH" && git push --quiet origin "HEAD:${BRANCH}"; then return 0; fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            return 1
+          }
+
+          pass=0; unpushed=0
+          while [ "$(date +%s)" -lt "$stop" ]; do
+            pass=$((pass + 1))
+            echo "::group::pass ${pass} at $(TZ=America/New_York date +%H:%M:%S) ET"
+            timeout 300 python fetch.py || echo "fetch failed or timed out"
+            timeout 200 python props_snap.py || echo "props snapshot failed"
+            timeout 200 python sbr_snap.py || echo "sbr snapshot failed"
+            git add -A reports text attempts.csv sbr props 2>/dev/null || git add -A
+            # A pass that only logged a not-yet-posted report (attempts.csv alone) is not worth a commit: its lines
+            # stay staged and ride with the next commit, or with the last one below.
+            if git diff --cached --quiet; then
+              echo "nothing changed"
+            elif [ "$unpushed" = 0 ] && git diff --cached --quiet -- . ':(exclude)attempts.csv'; then
+              echo "only attempts.csv changed: no commit yet"
+            else
+              git commit --quiet -m "fetch $(date -u +%Y-%m-%dT%H:%MZ)"
+              unpushed=1
+            fi
+            if [ "$unpushed" = 1 ]; then
+              if push_commit; then unpushed=0; echo "pushed"; else echo "push failed: kept for the next pass"; fi
+            fi
+            echo "::endgroup::"
+            left=$(( stop - $(date +%s) ))
+            if [ "$left" -le 0 ]; then break; fi
+            sleep $(( left < PAUSE ? left : PAUSE ))
+          done
+
+          git add -A reports text attempts.csv sbr props 2>/dev/null || git add -A
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "fetch $(date -u +%Y-%m-%dT%H:%MZ)"
+            unpushed=1
+          fi
+          if [ "$unpushed" = 1 ]; then
+            push_commit || { echo "the last push failed"; exit 1; }
+          fi
+          echo "done after ${pass} passes"
