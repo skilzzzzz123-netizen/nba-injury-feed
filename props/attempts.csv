@@ -327,3 +327,11 @@ utc,url,status,bytes,rows
 2026-12-06T23:51:32Z,https://www.scoresandodds.com/nba/props/points-&-rebounds,200,443504,103
 2026-12-06T23:51:32Z,https://www.scoresandodds.com/nba/props/points-&-assists,200,438821,102
 2026-12-06T23:51:32Z,https://www.scoresandodds.com/nba/props/rebounds-&-assists,200,439009,102
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/points,200,260680,60
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/rebounds,200,260334,60
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/assists,200,257565,60
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/3-pointers,200,231375,53
+2026-12-07T16:50:09Z,"https://www.scoresandodds.com/nba/props/points,-rebounds,-&-assists",200,263791,60
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/points-&-rebounds,200,260083,60
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/points-&-assists,200,259935,60
+2026-12-07T16:50:09Z,https://www.scoresandodds.com/nba/props/rebounds-&-assists,200,259997,60
