@@ -2127,3 +2127,6 @@ fetched_utc,fetched_et,date,game_id,away,home,open_home_spread,open_away_spread,
 2026-12-08T04:54:03Z,2026-12-07 23:54,2026-12-07,396502,GS,NO,3.5,-3.5,2.5,draftkings,next_data
 2026-12-08T04:54:03Z,2026-12-07 23:54,2026-12-08,396689,BOS,ATL,2.5,-2.5,5.5,draftkings,next_data
 2026-12-08T04:54:03Z,2026-12-07 23:54,2026-12-08,396690,SA,MEM,7.5,-7.5,8.5,draftkings,next_data
+2026-12-08T05:50:10Z,2026-12-08 00:50,2026-12-08,396689,BOS,ATL,2.5,-2.5,5.5,draftkings,next_data
+2026-12-08T05:50:10Z,2026-12-08 00:50,2026-12-08,396690,SA,MEM,7.5,-7.5,8.5,draftkings,next_data
+2026-12-08T05:50:10Z,2026-12-08 00:50,2026-12-09,,,,,,,,none
