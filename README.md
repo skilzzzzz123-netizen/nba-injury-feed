@@ -19,7 +19,8 @@ night price. It is never a model input. Raw pages are kept for 2 days; `sbr/snap
 per snapshot.
 
 ## Player-prop snapshots (added Nov 24 2026)
-`props_snap.py` saves scoresandodds.com's prop pages (points, rebounds, assists, threes and the four combos) three
-times a day: morning (11 AM-2 PM ET), afternoon (4-6 PM) and evening (6:40-8 PM). Each row in `props/snapshots.csv`
+`props_snap.py` saves scoresandodds.com's prop pages (points, rebounds, assists, threes and the four combos) five
+times a day: morning (11 AM-2 PM ET), afternoon (4-6 PM), evening (6:40-8 PM) and, since Dec 8 2026, two late ones
+(8:15-9:15 PM and 9:15-10:15 PM) so that the late games have a price shortly before tip. Each row in `props/snapshots.csv`
 has the best over and best under across books with prices. Grading data only, for the NBA Edge props test; never a
 model input. Raw pages are kept for 2 days.

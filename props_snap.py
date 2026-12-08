@@ -8,7 +8,13 @@ Run by .github/workflows/fetch.yml on every scheduled run. It takes one snapshot
     morning    11:00-13:59    lines as first posted for the day
     afternoon  16:00-17:59    before the model's 6:08 PM evening run
     evening    18:40-19:59    after the evening run (for the later games)
+    late1      20:15-21:14    added Dec 8 2026: the last look before the 8:30 and 9:00 PM tips
+    late2      21:15-22:14    added Dec 8 2026: the last look before the 9:30 PM and later tips
 and does nothing outside those windows or when that slot is done. By hand:  python3 props_snap.py [--force SLOT]
+Why late1 and late2 (the user's decision of Dec 8 2026): a line-move measure needs each player's last price before
+his game tips, and the evening snapshot is hours early for the late games. Every row carries the page's own state
+(Pregame, Live, Postgame): a reader that wants prices before tip keeps the Pregame rows of games not yet tipped. The
+registered props test (nba_edge/props_test.py) reads the slots by name, so the two new slots do not change it.
 
 Each snapshot requests https://www.scoresandodds.com/nba/props/<market> for the markets in MARKETS and keeps:
     props/raw/YYYY-MM-DD/<slot>_<market>.html.gz   the page as served (deleted after 2 days)
@@ -28,7 +34,8 @@ OUT = os.path.join(HERE, "props")
 BASE = "https://www.scoresandodds.com/nba/props/"
 MARKETS = ["points", "rebounds", "assists", "3-pointers", "points,-rebounds,-&-assists", "points-&-rebounds",
            "points-&-assists", "rebounds-&-assists"]
-SLOTS = {"morning": ((11, 0), (13, 59)), "afternoon": ((16, 0), (17, 59)), "evening": ((18, 40), (19, 59))}
+SLOTS = {"morning": ((11, 0), (13, 59)), "afternoon": ((16, 0), (17, 59)), "evening": ((18, 40), (19, 59)),
+         "late1": ((20, 15), (21, 14)), "late2": ((21, 15), (22, 14))}
 ET = ZoneInfo("America/New_York")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/124.0 Safari/537.36")
