@@ -47,7 +47,12 @@ jobs:
       FETCH_MIN_AGE_MIN: "3"  # fetch.py: ask for a report from 3 minutes after its quarter-hour (10 in fetch.yml)
       TEST_MINUTES: ${{ github.event.inputs.minutes }}
     steps:
+      # The branch as it is when the job STARTS, not as it was when the run was queued: a run that waited behind
+      # the report-window job would otherwise start from an old copy, fetch again what the window job already
+      # saved, and fail on the rebase (seen Dec 8 2026, 10:50 PM ET).
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
