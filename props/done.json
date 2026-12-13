@@ -1,9 +1,4 @@
 {
-"2026-11-28": [
-"morning",
-"afternoon",
-"evening"
-],
 "2026-11-29": [
 "morning",
 "afternoon",
@@ -84,5 +79,8 @@
 "evening",
 "late1",
 "late2"
+],
+"2026-12-13": [
+"morning"
 ]
 }
