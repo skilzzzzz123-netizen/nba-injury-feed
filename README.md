@@ -18,6 +18,13 @@ line gets a first-seen time. Grading data only: it tells whether the opener came
 night price. It is never a model input. Raw pages are kept for 2 days; `sbr/snapshots.csv` keeps one row per game
 per snapshot.
 
+## Game lines before tip (added Dec 23 2026)
+`espn_lines.py` saves the spread, total and moneyline of every game today and tomorrow from ESPN's scoreboard (the
+DraftKings line), at most every 20 minutes. It was added because Sportsbook Review's page has listed a game only after
+its tip since Dec 15 2026. `lines/snapshots.csv` keeps one row per game per snapshot; its `result` column says whether
+there was a line, no line yet, or a failed read, so a failed read is never taken for "not posted". `lines/checks.csv`
+keeps one row per date per snapshot. Grading data only; never a model input.
+
 ## Player-prop snapshots (added Nov 24 2026)
 `props_snap.py` saves scoresandodds.com's prop pages (points, rebounds, assists, threes and the four combos) five
 times a day: morning (11 AM-2 PM ET), afternoon (4-6 PM), evening (6:40-8 PM) and, since Dec 8 2026, two late ones

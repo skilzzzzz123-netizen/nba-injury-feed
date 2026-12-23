@@ -4,7 +4,7 @@ name: fetch through the report windows
 # (23-125 minutes apart on Nov 30 and Dec 1 2026), so the report the 6:08 PM ET pricing run reads was 26-40 minutes
 # old. This workflow needs the scheduler only to START it: one run then stays alive through the window and does what
 # fetch.yml does, every few minutes. It is in fetch.yml's concurrency group, so the ordinary fetch runs wait while it
-# is alive (which is why the loop takes the props and SBR snapshots too) and the two never push at the same time.
+# is alive (which is why the loop takes the props, SBR and ESPN line snapshots too) and the two never push at the same time.
 # A start outside both windows does nothing and ends in a few seconds.
 #   Evening window, for the 6:08 PM ET run:   a start between 4:00 and 7:00 PM ET loops until 7:00 PM ET.
 #   Night window, for the 10:33 PM ET run:    a start between 8:15 and 10:50 PM ET loops until 10:50 PM ET.
@@ -97,7 +97,8 @@ jobs:
             timeout 300 python fetch.py || echo "fetch failed or timed out"
             timeout 200 python props_snap.py || echo "props snapshot failed"
             timeout 200 python sbr_snap.py || echo "sbr snapshot failed"
-            git add -A reports text attempts.csv sbr props 2>/dev/null || git add -A
+            timeout 200 python espn_lines.py || echo "line snapshot failed"
+            git add -A reports text attempts.csv sbr props lines 2>/dev/null || git add -A
             # A pass that only logged a not-yet-posted report (attempts.csv alone) is not worth a commit: its lines
             # stay staged and ride with the next commit, or with the last one below.
             if git diff --cached --quiet; then
@@ -117,7 +118,7 @@ jobs:
             sleep $(( left < PAUSE ? left : PAUSE ))
           done
 
-          git add -A reports text attempts.csv sbr props 2>/dev/null || git add -A
+          git add -A reports text attempts.csv sbr props lines 2>/dev/null || git add -A
           if ! git diff --cached --quiet; then
             git commit --quiet -m "fetch $(date -u +%Y-%m-%dT%H:%MZ)"
             unpushed=1

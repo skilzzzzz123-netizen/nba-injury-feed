@@ -48,6 +48,9 @@ jobs:
       - name: Snapshot Sportsbook Review (grading only; never fails the run)
         run: python sbr_snap.py || echo "sbr snapshot failed"
 
+      - name: Snapshot ESPN's game lines (grading only; never fails the run)
+        run: timeout 200 python espn_lines.py || echo "line snapshot failed"
+
       - name: One-off past-date probe (only on a push that changes it)
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ -f sbr_probe.py ]; then python sbr_probe.py || echo "probe failed"; fi
@@ -56,7 +59,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A reports text attempts.csv sbr props 2>/dev/null || git add -A
+          git add -A reports text attempts.csv sbr props lines 2>/dev/null || git add -A
           if git diff --cached --quiet; then
             echo "nothing changed"
             exit 0
