@@ -1,0 +1,44 @@
+name: relay (the feed's clock)
+
+# Drafted Dec 29 2026. See relay.py. A run waits on the wait timer of the environment named in `wait` (no machine is
+# used meanwhile), then starts whatever is due and the next relay run. The schedule below is only the spare key: it
+# restarts the chain if it ever breaks. Undo: disable this workflow or delete the file.
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      wait:
+        description: "Environment whose wait timer to sit out first (relay-10, relay-60 or relay-480; empty = none)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  wait:
+    if: ${{ github.event.inputs.wait != '' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ github.event.inputs.wait }}
+    steps:
+      - run: echo "waited"
+
+  step:
+    needs: wait
+    if: ${{ always() && (needs.wait.result == 'success' || needs.wait.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          sparse-checkout: relay.py
+          sparse-checkout-cone-mode: false
+      - run: python3 -u relay.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT: ${{ github.event.inputs.wait }}
